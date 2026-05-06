@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="si">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Pay-ya Log Pro 🇱🇰</title>
+    
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#1e1e1e">
+
+    <style>
+        :root {
+            --bg-color: #f7f7f7;
+            --card-bg: #ffffff;
+            --header-bg: #1e1e1e;
+            --text-main: #333;
+            --green-btn: #38b000;
+            --blue-btn: #0077b6;
+            --purple-btn: #8a2be2;
+            --grey-btn: #adb5bd;
+            --orange-btn: #ff9f1c;
+            --teal-btn: #2ec4b6;
+            --accent-blue: #007bff;
+            --sunday-red: #d90429;
+            --start-time-bg: #e8f5e9;
+            --end-time-bg: #fff3e0;
+            --border-color: #ddd;
+        }
+
+        body.dark-mode {
+            --bg-color: #121212;
+            --card-bg: #1e1e1e;
+            --header-bg: #000000;
+            --text-main: #e0e0e0;
+            --border-color: #333;
+            --start-time-bg: #1b2e1c;
+            --end-time-bg: #2e221b;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            margin: 0; padding: 10px;
+            transition: 0.3s;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .container { max-width: 500px; margin: auto; }
+
+        .header-card {
+            background-color: var(--header-bg);
+            padding: 20px; border-radius: 25px;
+            text-align: center; color: white; margin-bottom: 20px;
+            position: relative;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+        .header-title { color: #38b000; margin: 0; font-size: 1.5rem; letter-spacing: 1px; }
+        #headerMonth { color: #007bff; margin: 5px 0 0 0; font-size: 0.9rem; text-transform: uppercase; }
+
+        .theme-toggle {
+            position: absolute; top: 15px; right: 15px;
+            background: rgba(255,255,255,0.1); border: none; color: white;
+            padding: 8px; border-radius: 50%; cursor: pointer;
+        }
+
+        input, select, textarea {
+            width: 100%; padding: 12px; border: 1px solid var(--border-color);
+            border-radius: 12px; font-size: 1rem; box-sizing: border-box;
+            background-color: var(--card-bg); color: var(--text-main);
+            margin-bottom: 10px;
+        }
+
+        .btn-row { display: flex; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
+        .btn {
+            padding: 12px; border: none; border-radius: 12px; color: white;
+            font-weight: bold; cursor: pointer; flex: 1; font-size: 0.8rem;
+            text-align: center;
+        }
+        .btn-green { background-color: var(--green-btn); font-size: 1.1rem; width: 100%; margin-bottom: 15px; }
+        
+        .filter-section {
+            background: var(--header-bg); padding: 15px; border-radius: 15px;
+            margin-bottom: 15px; color: white;
+        }
+
+        .summary-card {
+            background-color: var(--card-bg); padding: 15px; border-radius: 15px;
+            margin-bottom: 20px; display: flex; flex-direction: column;
+            gap: 10px; border: 1px solid var(--border-color);
+        }
+        .summary-stats { display: flex; justify-content: space-around; width: 100%; }
+        .summary-hours { color: var(--accent-blue); font-size: 1.2rem; font-weight: bold; }
+        .summary-total { color: var(--green-btn); font-size: 1.2rem; font-weight: bold; }
+
+        .progress-container {
+            width: 100%; background: #eee; border-radius: 10px; height: 10px; overflow: hidden;
+        }
+        .progress-bar { height: 100%; background: var(--green-btn); width: 0%; transition: 0.5s; }
+
+        .btn-sort {
+            background-color: #444; color: white; width: 100%; margin-bottom: 15px;
+            border-radius: 12px; padding: 10px; border: none; font-weight: bold;
+        }
+
+        table {
+            width: 100%; border-collapse: collapse; background: var(--card-bg); 
+            border-radius: 15px; overflow: hidden; font-size: 0.85rem;
+        }
+        thead th { background: rgba(0,0,0,0.05); padding: 12px; text-align: left; }
+        tbody td { border-bottom: 1px solid var(--border-color); padding: 12px 8px; }
+
+        .is-sunday { color: var(--sunday-red) !important; font-weight: bold; }
+        .action-btns { display: flex; gap: 10px; justify-content: flex-end; }
+        
+        .input-row { display: flex; gap: 10px; }
+        .input-group { flex: 1; }
+        label { font-size: 0.75rem; font-weight: bold; margin-bottom: 3px; display: block; opacity: 0.8; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header-card">
+        <button class="theme-toggle" onclick="toggleDarkMode()">🌓</button>
+        <h2 class="header-title">Pay-ya Log Pro</h2>
+        <h4 id="headerMonth">Loading...</h4>
+    </div>
+
+    <div class="input-row">
+        <div class="input-group">
+            <label>Rate/Hr:</label>
+            <input type="number" id="hourlyRate" value="10">
+        </div>
+        <div class="input-group">
+            <label>Currency:</label>
+            <select id="currencySymbol" onchange="updateSettings()">
+                <option value="€">Euro (€)</option>
+                <option value="$">USD ($)</option>
+                <option value="Rs">LKR (Rs)</option>
+                <option value="£">GBP (£)</option>
+            </select>
+        </div>
+    </div>
+
+    <label>Work Date:</label>
+    <input type="date" id="workDate" onchange="handleDateChange()">
+
+    <label>Note / Work Info:</label>
+    <textarea id="notes" placeholder="Shift info..." rows="2"></textarea>
+
+    <div class="input-row">
+        <div class="input-group">
+            <label>Start Time:</label>
+            <input type="time" id="startTime">
+        </div>
+        <div class="input-group">
+            <label>End Time:</label>
+            <input type="time" id="endTime">
+        </div>
+    </div>
+
+    <button class="btn btn-green" onclick="addEntry()">Save Entry ✅</button>
+    
+    <div class="filter-section">
+        <label>Select Month:</label>
+        <select id="monthFilter" onchange="renderLogs()" style="margin-bottom: 0;"></select>
+    </div>
+
+    <div class="summary-card">
+        <div class="summary-stats">
+            <div>Hrs: <span class="summary-hours" id="totalHours">0.00</span></div>
+            <div>Pay: <span class="summary-total" id="totalEarnings">€ 0.00</span></div>
+        </div>
+        <div class="progress-container">
+            <div class="progress-bar" id="progressBar"></div>
+        </div>
+    </div>
+
+    <button id="sortBtn" class="btn-sort" onclick="toggleSort()">Sorting: Newest First ↕️</button>
+
+    <div class="btn-row">
+        <button class="btn" style="background:#0077b6" onclick="exportCSV()">CSV</button>
+        <button class="btn" style="background:#8a2be2" onclick="printPDF()">PDF</button>
+        <button class="btn" style="background:#ff9f1c" onclick="backupData()">Backup</button>
+        <button class="btn" style="background:#2ec4b6" onclick="document.getElementById('importFile').click()">Restore</button>
+        <input type="file" id="importFile" style="display:none" accept=".json" onchange="restoreData(event)">
+    </div>
+
+    <table>
+        <thead>
+            <tr>
+                <th>Date</th>
+                <th>Info</th>
+                <th>Hrs</th>
+                <th>Pay</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody id="workLog"></tbody>
+    </table>
+</div>
+
+<script>
+    let workEntries = JSON.parse(localStorage.getItem('payyaEntries')) || [];
+    let isReverse = true; // Default: Newest first
+    let currency = "€";
+
+    window.onload = () => {
+        document.getElementById('workDate').valueAsDate = new Date();
+        if(localStorage.getItem('theme') === 'dark') document.body.classList.add('dark-mode');
+        const currentMonthKey = new Date().toISOString().substring(0, 7);
+        updateMonthFilterOptions(currentMonthKey);
+        handleDateChange();
+        renderLogs();
+    };
+
+    function toggleDarkMode() {
+        document.body.classList.toggle('dark-mode');
+        localStorage.setItem('theme', document.body.classList.contains('dark-mode') ? 'dark' : 'light');
+    }
+
+    // SORT TOGGLE FUNCTION
+    function toggleSort() {
+        isReverse = !isReverse;
+        const sortBtn = document.getElementById('sortBtn');
+        sortBtn.textContent = isReverse ? "Sorting: Newest First ↕️" : "Sorting: Oldest First ↕️";
+        renderLogs();
+    }
+
+    function updateMonthFilterOptions(selectedKey) {
+        const filter = document.getElementById('monthFilter');
+        const months = [...new Set(workEntries.map(e => e.date.substring(0, 7)))];
+        const now = new Date().toISOString().substring(0, 7);
+        if(!months.includes(now)) months.push(now);
+        months.sort().reverse();
+        
+        filter.innerHTML = '';
+        months.forEach(m => {
+            const date = new Date(m + "-01");
+            const opt = document.createElement('option');
+            opt.value = m;
+            opt.textContent = date.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+            if(m === selectedKey) opt.selected = true;
+            filter.appendChild(opt);
+        });
+    }
+
+    function handleDateChange() {
+        const dateVal = document.getElementById('workDate').value;
+        if(!dateVal) return;
+        const dateObj = new Date(dateVal);
+        document.getElementById('headerMonth').textContent = dateObj.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+        document.getElementById('notes').value = (dateObj.getDay() === 0) ? "Holiday (Sunday)" : "";
+    }
+
+    function addEntry() {
+        const date = document.getElementById('workDate').value;
+        const start = document.getElementById('startTime').value;
+        const end = document.getElementById('endTime').value;
+        const notes = document.getElementById('notes').value;
+        const rate = parseFloat(document.getElementById('hourlyRate').value) || 0;
+
+        if (!date) return alert("Please select a date!");
+        let hours = (start && end) ? calculateHours(start, end) : 0;
+        workEntries.push({ id: Date.now(), date, start, end, hours, notes, rate });
+        
+        saveData();
+        updateMonthFilterOptions(date.substring(0, 7));
+        renderLogs(); 
+        document.getElementById('startTime').value = '';
+        document.getElementById('endTime').value = '';
+    }
+
+    function calculateHours(start, end) {
+        let s = new Date(`2000-01-01T${start}`);
+        let e = new Date(`2000-01-01T${end}`);
+        if (e < s) e.setDate(e.getDate() + 1);
+        return ((e - s) / 1000 / 60 / 60).toFixed(2);
+    }
+
+    function renderLogs() {
+        const logTable = document.getElementById('workLog');
+        const selectedMonth = document.getElementById('monthFilter').value;
+        logTable.innerHTML = '';
+        
+        let displayList = workEntries.filter(e => e.date.startsWith(selectedMonth));
+        
+        // APPLY SORTING LOGIC
+        displayList.sort((a, b) => {
+            const dateA = new Date(a.date);
+            const dateB = new Date(b.date);
+            return isReverse ? dateB - dateA : dateA - dateB;
+        });
+
+        let totalH = 0, totalE = 0;
+        displayList.forEach(entry => {
+            const h = parseFloat(entry.hours) || 0;
+            const earnings = (h * entry.rate).toFixed(2);
+            const dObj = new Date(entry.date);
+            totalH += h; totalE += parseFloat(earnings);
+
+            logTable.innerHTML += `
+                <tr class="${dObj.getDay() === 0 ? 'is-sunday' : ''}">
+                    <td>${dObj.getDate()}/${dObj.getMonth()+1}</td>
+                    <td><small>${entry.notes}</small></td>
+                    <td style="color:#0077b6; font-weight:bold;">${h > 0 ? h : '-'}</td>
+                    <td style="color:#38b000; font-weight:bold;">${currency}${earnings}</td>
+                    <td class="action-btns">
+                        <span onclick="editEntry(${entry.id})">🖊️</span>
+                        <span onclick="deleteEntry(${entry.id})" style="opacity:0.5">✖</span>
+                    </td>
+                </tr>`;
+        });
+
+        document.getElementById('totalHours').innerText = totalH.toFixed(2);
+        document.getElementById('totalEarnings').innerText = `${currency} ${totalE.toLocaleString(undefined, {minimumFractionDigits:2})}`;
+        document.getElementById('progressBar').style.width = Math.min((totalH / 160) * 100, 100) + "%";
+    }
+
+    function editEntry(id) {
+        const entry = workEntries.find(e => e.id === id);
+        if(!entry) return;
+        document.getElementById('workDate').value = entry.date;
+        document.getElementById('startTime').value = entry.start;
+        document.getElementById('endTime').value = entry.end;
+        document.getElementById('notes').value = entry.notes;
+        document.getElementById('hourlyRate').value = entry.rate;
+        workEntries = workEntries.filter(e => e.id !== id);
+        saveData(); renderLogs(); window.scrollTo(0,0);
+    }
+
+    function deleteEntry(id) { if(confirm("මකන්නද?")) { workEntries = workEntries.filter(e => e.id !== id); saveData(); updateMonthFilterOptions(); renderLogs(); } }
+    function updateSettings() { currency = document.getElementById('currencySymbol').value; renderLogs(); }
+    function saveData() { localStorage.setItem('payyaEntries', JSON.stringify(workEntries)); }
+    function exportCSV() {
+        let csv = "Date,Hours,Rate,Earnings,Notes\n";
+        workEntries.forEach(e => csv += `${e.date},${e.hours},${e.rate},${(e.hours*e.rate).toFixed(2)},"${e.notes}"\n`);
+        const blob = new Blob([csv], { type: 'text/csv' });
+        const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'Log.csv'; a.click();
+    }
+    function backupData() {
+        const blob = new Blob([JSON.stringify(workEntries)], { type: "application/json" });
+        const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'Backup.json'; a.click();
+    }
+    function restoreData(event) {
+        const reader = new FileReader();
+        reader.onload = (e) => { 
+            workEntries = JSON.parse(e.target.result); 
+            saveData(); updateMonthFilterOptions(); renderLogs(); alert("Restored! ✅"); 
+        };
+        reader.readAsText(event.target.files[0]);
+    }
+    function printPDF() { window.print(); }
+</script>
+</body>
+</html>
